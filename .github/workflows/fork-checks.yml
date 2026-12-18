@@ -1,0 +1,75 @@
+name: fork-checks
+
+# Fork-only: the upstream checks run on runners a fork cannot use. Dispatch it on the fork's default branch
+# with the branch, tag or commit to check, never from an upstream pull request.
+run-name: fork-checks ${{ inputs.ref }}
+
+on:
+  workflow_dispatch:
+    inputs:
+      ref:
+        description: Branch, tag or commit SHA to check
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+env:
+  # Same value as GO_VERSION in ci.yml
+  GO_VERSION: "~1.27.3"
+
+jobs:
+  test:
+    name: test
+    runs-on: ubuntu-latest
+    steps:
+    - name: Check out code
+      uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+      with:
+        ref: ${{ inputs.ref }}
+
+    - name: Set up Go
+      uses: ./.github/actions/setup-go
+      with:
+        go-version: ${{ env.GO_VERSION }}
+
+    - name: Run unit tests for kube-router
+      run: |
+        make test-pretty
+
+  lint:
+    name: lint
+    runs-on: ubuntu-latest
+    steps:
+    - name: Check out code
+      uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+      with:
+        ref: ${{ inputs.ref }}
+
+    - name: Set up Go
+      uses: ./.github/actions/setup-go
+      with:
+        go-version: ${{ env.GO_VERSION }}
+
+    - name: Lint kube-router code
+      run: |
+        make lint
+
+  test-privileged:
+    name: test-privileged
+    runs-on: ubuntu-latest
+    steps:
+    - name: Check out code
+      uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+      with:
+        ref: ${{ inputs.ref }}
+
+    - name: Set up Go
+      uses: ./.github/actions/setup-go
+      with:
+        go-version: ${{ env.GO_VERSION }}
+
+    - name: Run privileged tests for kube-router
+      run: |
+        make test-privileged
